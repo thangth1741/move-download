@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YT Saver — Tải video YouTube</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+        </div>
+        <div>
+          <h1>YT Saver</h1>
+          <p class="subtitle">Trình tải video YouTube cục bộ · Nhanh, sạch, dễ dùng</p>
+        </div>
+      </div>
+
+      <div class="status-pills" id="statusPills">
+        <span class="pill pill-muted" id="ytdlpPill">yt-dlp: ...</span>
+        <span class="pill pill-muted" id="ffmpegPill">FFmpeg: ...</span>
+      </div>
+    </header>
+
+    <div class="banner banner-warning hidden" id="ffmpegBanner">
+      <div>
+        <strong>Chưa phát hiện FFmpeg.</strong> Bạn vẫn tải được video MP4 có sẵn hình + tiếng và âm thanh M4A.
+        Để ghép chất lượng 1080p/2K/4K hoặc xuất MP3, hãy chạy:
+        <code>winget install Gyan.FFmpeg</code> rồi khởi động lại ứng dụng.
+      </div>
+    </div>
+
+    <main class="main-grid">
+      <!-- URL input & keyword search -->
+      <section class="card hero-card">
+        <div class="mode-tabs" role="tablist" aria-label="Chế độ tải">
+          <button type="button" class="mode-tab active" data-mode="url" role="tab" aria-selected="true">
+            Dán link YouTube
+          </button>
+          <button type="button" class="mode-tab" data-mode="search" role="tab" aria-selected="false">
+            Tìm theo từ khóa · Top 10
+          </button>
+        </div>
+
+        <!-- Single URL mode -->
+        <div id="urlModePanel">
+          <form id="lookupForm" class="lookup-form" autocomplete="off">
+            <label for="urlInput" class="sr-only">Đường dẫn YouTube</label>
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </span>
+              <input
+                id="urlInput"
+                type="url"
+                placeholder="Dán đường dẫn YouTube (youtube.com/watch?v=... hoặc youtu.be/...)"
+                required
+              />
+              <button type="button" id="pasteBtn" class="ghost-btn" title="Dán từ bộ nhớ tạm">Dán</button>
+            </div>
+            <button type="submit" id="lookupBtn" class="btn btn-primary">
+              <span class="btn-text">Phân tích</span>
+              <span class="spinner hidden" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <div id="lookupError" class="alert alert-error hidden" role="alert"></div>
+
+          <!-- Video Preview Panel -->
+          <div id="previewCard" class="preview hidden">
+            <div class="preview-thumb-wrap">
+              <img id="previewThumb" src="" alt="Ảnh thu nhỏ video" />
+              <span id="previewDuration" class="duration-badge">00:00</span>
+            </div>
+
+            <div class="preview-body">
+              <div id="previewExistingBadge" class="existing-banner hidden">
+                ✓ Video này đã có sẵn trong thư mục tải về — bấm tải sẽ bỏ qua, không tải lại.
+              </div>
+              <h2 id="previewTitle"></h2>
+              <div class="preview-meta">
+                <span id="previewChannel"></span>
+                <span>•</span>
+                <span id="previewViews"></span>
+                <span id="previewDateWrap" class="hidden">• <span id="previewDate"></span></span>
+              </div>
+
+              <div class="options-grid">
+                <div class="field">
+                  <label for="qualitySelect">Chất lượng / Định dạng</label>
+                  <select id="qualitySelect"></select>
+                  <small id="qualityNote" class="field-note"></small>
+                </div>
+
+                <div class="field">
+                  <label for="subtitleSelect">Phụ đề (nếu có)</label>
+                  <select id="subtitleSelect">
+                    <option value="">Không tải phụ đề</option>
+                  </select>
+                  <small class="field-note">Lưu dưới dạng tệp .srt / .vtt cùng thư mục</small>
+                </div>
+              </div>
+
+              <div class="preview-actions">
+                <button type="button" id="downloadBtn" class="btn btn-accent">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v12" />
+                    <path d="m7 10 5 5 5-5" />
+                    <path d="M5 21h14" />
+                  </svg>
+                  Tải xuống ngay
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keyword Search mode -->
+        <div id="searchModePanel" class="hidden">
+          <form id="searchForm" class="search-form" autocomplete="off">
+            <div class="input-wrap">
+              <span class="input-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </span>
+              <input
+                id="searchInput"
+                type="text"
+                placeholder="Nhập từ khóa tìm kiếm YouTube (ví dụ: phim hành động thuyết minh, phim tài liệu...)"
+                required
+              />
+            </div>
+
+            <div class="search-controls-row">
+              <div class="field search-field">
+                <label for="searchLimitSelect">Số lượng kết quả</label>
+                <select id="searchLimitSelect">
+                  <option value="5">Top 5</option>
+                  <option value="10" selected>Top 10</option>
+                  <option value="15">Top 15</option>
+                  <option value="20">Top 20</option>
+                  <option value="50">Top 50</option>
+                  <option value="100">Top 100</option>
+                </select>
+              </div>
+
+              <div class="field search-field">
+                <label for="searchQualitySelect">Chất lượng tải hàng loạt</label>
+                <select id="searchQualitySelect">
+                  <option value="best">Tốt nhất tự động (MP4)</option>
+                  <option value="1080">1080p Full HD · MP4</option>
+                  <option value="720">720p HD · MP4</option>
+                  <option value="480">480p · MP4</option>
+                  <option value="360">360p · MP4</option>
+                  <option value="audio_m4a">Chỉ âm thanh · M4A</option>
+                  <option value="audio_mp3">Chỉ âm thanh · MP3 (192kbps)</option>
+                </select>
+              </div>
+
+              <div class="search-btn-group">
+                <button type="submit" id="searchBtn" class="btn btn-primary">
+                  <span class="btn-text">Tìm kiếm</span>
+                  <span class="spinner hidden" aria-hidden="true"></span>
+                </button>
+                <button type="button" id="searchAutoBtn" class="btn btn-accent">
+                  <span class="btn-text">Tìm &amp; tự tải Top 10</span>
+                  <span class="spinner spinner-light hidden" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div id="searchStatus" class="alert hidden" role="status"></div>
+
+          <div id="searchResultsWrap" class="search-results-wrap hidden">
+            <div class="search-results-bar">
+              <label class="select-all-label">
+                <input type="checkbox" id="selectAllResults" checked />
+                <span id="searchSummary">0 kết quả</span>
+              </label>
+              <button type="button" id="downloadSelectedBtn" class="btn btn-accent btn-sm">
+                Tải các mục đã chọn
+              </button>
+            </div>
+            <div id="searchResultsList" class="search-results-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Queue & History -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3>Hàng đợi tải xuống</h3>
+            <p class="card-sub">Theo dõi tiến trình thời gian thực</p>
+          </div>
+          <div class="header-actions queue-header-actions">
+            <label class="toggle-chip" id="autoSaveLabel" title="Tự động tải file qua trình duyệt khi hoàn tất">
+              <input type="checkbox" id="autoSaveToggle" />
+              <span id="autoSaveText">Tự lưu về máy</span>
+            </label>
+            <span class="counter" id="taskCount">0</span>
+          </div>
+        </div>
+        <div id="taskList" class="task-list">
+          <div class="empty-state">
+            Chưa có tác vụ nào. Dán một liên kết YouTube ở trên để bắt đầu.
+          </div>
+        </div>
+      </section>
+
+      <!-- Saved Files Library -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3>Thư viện đã tải</h3>
+            <p class="card-sub" id="downloadsDirLabel">downloads/</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="refreshFilesBtn" class="btn btn-secondary btn-sm">Làm mới</button>
+            <button type="button" id="openFolderBtn" class="btn btn-secondary btn-sm">Mở thư mục</button>
+          </div>
+        </div>
+
+        <div class="dir-settings" id="dirSettings">
+          <label for="dirInput" class="dir-label">Thư mục lưu file tải về</label>
+          <div class="dir-controls">
+            <input
+              id="dirInput"
+              type="text"
+              class="dir-input"
+              placeholder="Ví dụ: D:\Videos\YouTube"
+              spellcheck="false"
+            />
+            <button type="button" id="pickDirBtn" class="btn btn-secondary btn-sm">Chọn...</button>
+            <button type="button" id="saveDirBtn" class="btn btn-primary btn-sm">Lưu</button>
+            <button type="button" id="resetDirBtn" class="btn btn-secondary btn-sm">Mặc định</button>
+          </div>
+          <div id="dirFeedback" class="dir-feedback hidden"></div>
+          <div id="dirRemoteNote" class="dir-note hidden">
+            Bạn đang truy cập từ thiết bị khác. Chỉ máy chủ cục bộ mới có thể thay đổi hoặc mở thư mục lưu trực tiếp; bạn vẫn tải tệp về thiết bị bằng nút <strong>Tải về máy</strong>.
+          </div>
+        </div>
+
+        <div id="fileList" class="file-list">
+          <div class="empty-state">Chưa có tệp nào trong thư mục tải xuống.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        Lưu ý: Ứng dụng chỉ hỗ trợ tải các video công khai không có DRM mà bạn sở hữu, có quyền sử dụng
+        hoặc theo giấy phép Creative Commons / phạm vi công cộng.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
